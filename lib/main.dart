@@ -1,52 +1,42 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'pages/home_page.dart';
+import 'pages/signup_page.dart';
+import 'pages/login_page.dart';
+import 'pages/service_page.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  await Supabase.initialize(
+    url: 'https://sgsepuosnckwqkjvaqbo.supabase.co',
+    anonKey: 'sb_publishable_1b5kP9M084RDkdw422sjXg_gUHBk-m6',
+  );
+
+  runApp(const MyApp());
+}
+
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return const MaterialApp(title: 'Todos', home: HomePage());
-  }
-}
-
-class HomePage extends StatefulWidget {
-  const HomePage({super.key});
-
-  @override
-  State<HomePage> createState() => _HomePageState();
-}
-
-class _HomePageState extends State<HomePage> {
-  final _future = Supabase.instance.client.from('todos').select();
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: FutureBuilder(
-        future: _future,
-        builder: (context, snapshot) {
-          if (!snapshot.hasData) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          final todos = snapshot.data!;
-          return ListView.builder(
-            itemCount: todos.length,
-            itemBuilder: ((context, index) {
-              final todo = todos[index];
-              return ListTile(title: Text(todo['name']));
-            }),
-          );
-        },
+    return MaterialApp(
+      title: 'Professional UI App',
+      theme: ThemeData(
+        scaffoldBackgroundColor: Colors.white,
+        primaryColor: Colors.blue,
+        useMaterial3: true,
       ),
+      debugShowCheckedModeBanner: false,
+      initialRoute: '/',
+      routes: {
+        '/': (_) => HomePage(),
+        '/signup': (_) => SignUpPage(),
+        '/login': (_) => LoginPage(),
+        '/service': (_) => ServicePage(),
+      },
     );
   }
-}
-
-Future<void> main() async {
-  await Supabase.initialize(
-    url: 'https://sgsepuosnckwqkjvaqbo.supabase.co',
-    publishableKey: 'sb_publishable_1b5kP9M084RDkdw422sjXg_gUHBk-m6',
-  );
-  runApp(MyApp());
 }
