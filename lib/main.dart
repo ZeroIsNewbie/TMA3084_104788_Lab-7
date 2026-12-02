@@ -10,7 +10,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   await Supabase.initialize(
-    url: 'https://zwzqxzuhwiokboxjnxrg.supabase.co', 
+    url: 'https://zwzqxzuhwiokboxjnxrg.supabase.co',
     publishableKey: 'sb_publishable_M4lrPHvQ_us5-JSYdr-aOg_73mVYwZZ',
   );
 

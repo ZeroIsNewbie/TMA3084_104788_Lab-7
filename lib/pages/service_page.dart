@@ -279,174 +279,37 @@ class _ServicePageState extends State<ServicePage> {
   // ============================
   // CREATE + UPDATE FORM
   // ============================
-  void _openServiceForm(
+  Future<void> _openServiceForm(
     BuildContext context, {
     dynamic id,
     String? title,
     String? subtitle,
     String? iconName,
-  }) {
-    final titleController = TextEditingController(text: title ?? '');
-
-    final subtitleController = TextEditingController(text: subtitle ?? '');
-
-    final formKey = GlobalKey<FormState>();
-
-    String selectedIconName = iconOptions.containsKey(iconName)
-        ? iconName!
-        : 'Other';
-
-    showDialog(
+  }) async {
+    final result = await showDialog<Map<String, String>>(
       context: context,
-      builder: (dialogContext) {
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            return AlertDialog(
-              title: Text(
-                id == null ? "Add Service" : "Edit Service",
-                style: const TextStyle(
-                  color: primaryGreen,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-
-              content: Form(
-                key: formKey,
-                child: SingleChildScrollView(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      // Title
-                      TextFormField(
-                        controller: titleController,
-                        decoration: const InputDecoration(
-                          labelText: "Service Title",
-                          prefixIcon: Icon(Icons.title, color: primaryGreen),
-                        ),
-                        validator: (value) {
-                          if (value == null || value.trim().isEmpty) {
-                            return "Please enter service title";
-                          }
-                          return null;
-                        },
-                      ),
-
-                      const SizedBox(height: 15),
-
-                      // Description
-                      TextFormField(
-                        controller: subtitleController,
-                        maxLines: 3,
-                        decoration: const InputDecoration(
-                          labelText: "Description",
-                          prefixIcon: Icon(
-                            Icons.description_outlined,
-                            color: primaryGreen,
-                          ),
-                        ),
-                        validator: (value) {
-                          if (value == null || value.trim().isEmpty) {
-                            return "Please enter description";
-                          }
-                          return null;
-                        },
-                      ),
-
-                      const SizedBox(height: 15),
-
-                      // Icon Selection
-                      DropdownButtonFormField<String>(
-                        initialValue: selectedIconName,
-                        decoration: const InputDecoration(
-                          labelText: "Select Icon",
-                          prefixIcon: Icon(
-                            Icons.category_outlined,
-                            color: primaryGreen,
-                          ),
-                        ),
-                        items: iconOptions.keys.map((name) {
-                          return DropdownMenuItem(
-                            value: name,
-                            child: Row(
-                              children: [
-                                Icon(iconOptions[name], color: primaryGreen),
-                                const SizedBox(width: 10),
-                                Text(name),
-                              ],
-                            ),
-                          );
-                        }).toList(),
-
-                        onChanged: (value) {
-                          if (value != null) {
-                            setDialogState(() {
-                              selectedIconName = value;
-                            });
-                          }
-                        },
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-
-              actions: [
-                // Cancel
-                TextButton(
-                  onPressed: () {
-                    Navigator.pop(dialogContext);
-                    titleController.dispose();
-                    subtitleController.dispose();
-                  },
-                  child: const Text(
-                    "Cancel",
-                    style: TextStyle(color: Colors.grey),
-                  ),
-                ),
-
-                // Add / Update
-                ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: primaryGreen,
-                    foregroundColor: Colors.white,
-                  ),
-                  onPressed: () async {
-                    if (!formKey.currentState!.validate()) {
-                      return;
-                    }
-
-                    final serviceTitle = titleController.text.trim();
-
-                    final serviceSubtitle = subtitleController.text.trim();
-
-                    Navigator.pop(dialogContext);
-
-                    titleController.dispose();
-                    subtitleController.dispose();
-
-                    if (id == null) {
-                      await _addService(
-                        serviceTitle,
-                        serviceSubtitle,
-                        selectedIconName,
-                      );
-                    } else {
-                      await _updateService(
-                        id,
-                        serviceTitle,
-                        serviceSubtitle,
-                        selectedIconName,
-                      );
-                    }
-                  },
-                  child: Text(id == null ? "Add" : "Update"),
-                ),
-              ],
-            );
-          },
-        );
-      },
+      builder: (_) => _ServiceFormDialog(
+        isEdit: id != null,
+        initialTitle: title,
+        initialSubtitle: subtitle,
+        initialIconName: iconName,
+        iconOptions: iconOptions,
+      ),
     );
+
+    if (result == null) return; // user pressed Cancel
+    if (!mounted) return;
+
+    if (id == null) {
+      await _addService(result['title']!, result['subtitle']!, result['icon']!);
+    } else {
+      await _updateService(
+        id,
+        result['title']!,
+        result['subtitle']!,
+        result['icon']!,
+      );
+    }
   }
 
   // ============================
@@ -479,6 +342,158 @@ class _ServicePageState extends State<ServicePage> {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _ServiceFormDialog extends StatefulWidget {
+  final bool isEdit;
+  final String? initialTitle;
+  final String? initialSubtitle;
+  final String? initialIconName;
+  final Map<String, IconData> iconOptions;
+
+  const _ServiceFormDialog({
+    required this.isEdit,
+    required this.iconOptions,
+    this.initialTitle,
+    this.initialSubtitle,
+    this.initialIconName,
+  });
+
+  @override
+  State<_ServiceFormDialog> createState() => _ServiceFormDialogState();
+}
+
+class _ServiceFormDialogState extends State<_ServiceFormDialog> {
+  static const Color primaryGreen = Color.fromARGB(255, 10, 101, 16);
+
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _titleController;
+  late final TextEditingController _subtitleController;
+  late String _selectedIconName;
+
+  @override
+  void initState() {
+    super.initState();
+    _titleController = TextEditingController(text: widget.initialTitle ?? '');
+    _subtitleController = TextEditingController(
+      text: widget.initialSubtitle ?? '',
+    );
+    _selectedIconName = widget.iconOptions.containsKey(widget.initialIconName)
+        ? widget.initialIconName!
+        : 'Other';
+  }
+
+  @override
+  void dispose() {
+    // Runs only after the dialog is completely removed from the tree
+    _titleController.dispose();
+    _subtitleController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(
+        widget.isEdit ? "Edit Service" : "Add Service",
+        style: const TextStyle(
+          color: primaryGreen,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+      content: Form(
+        key: _formKey,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextFormField(
+                controller: _titleController,
+                decoration: const InputDecoration(
+                  labelText: "Service Title",
+                  prefixIcon: Icon(Icons.title, color: primaryGreen),
+                ),
+                validator: (value) {
+                  if (value == null || value.trim().isEmpty) {
+                    return "Please enter service title";
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 15),
+              TextFormField(
+                controller: _subtitleController,
+                maxLines: 3,
+                decoration: const InputDecoration(
+                  labelText: "Description",
+                  prefixIcon: Icon(
+                    Icons.description_outlined,
+                    color: primaryGreen,
+                  ),
+                ),
+                validator: (value) {
+                  if (value == null || value.trim().isEmpty) {
+                    return "Please enter description";
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 15),
+              DropdownButtonFormField<String>(
+                initialValue: _selectedIconName,
+                decoration: const InputDecoration(
+                  labelText: "Select Icon",
+                  prefixIcon: Icon(
+                    Icons.category_outlined,
+                    color: primaryGreen,
+                  ),
+                ),
+                items: widget.iconOptions.keys.map((name) {
+                  return DropdownMenuItem(
+                    value: name,
+                    child: Row(
+                      children: [
+                        Icon(widget.iconOptions[name], color: primaryGreen),
+                        const SizedBox(width: 10),
+                        Text(name),
+                      ],
+                    ),
+                  );
+                }).toList(),
+                onChanged: (value) {
+                  if (value != null) {
+                    setState(() => _selectedIconName = value);
+                  }
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text("Cancel", style: TextStyle(color: Colors.grey)),
+        ),
+        ElevatedButton(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: primaryGreen,
+            foregroundColor: Colors.white,
+          ),
+          onPressed: () {
+            if (!_formKey.currentState!.validate()) return;
+
+            Navigator.pop(context, {
+              'title': _titleController.text.trim(),
+              'subtitle': _subtitleController.text.trim(),
+              'icon': _selectedIconName,
+            });
+          },
+          child: Text(widget.isEdit ? "Update" : "Add"),
+        ),
+      ],
     );
   }
 }
