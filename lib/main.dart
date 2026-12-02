@@ -1,17 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import 'pages/home_page.dart';
-import 'pages/signup_page.dart';
-import 'pages/login_page.dart';
-import 'pages/service_page.dart';
+import 'package:selab_lab7/pages/home_page.dart';
+import 'package:selab_lab7/pages/signup_page.dart';
+import 'package:selab_lab7/pages/login_page.dart';
+import 'package:selab_lab7/pages/service_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   await Supabase.initialize(
-    url: 'https://sgsepuosnckwqkjvaqbo.supabase.co',
-    anonKey: 'sb_publishable_1b5kP9M084RDkdw422sjXg_gUHBk-m6',
+    url: 'https://zwzqxzuhwiokboxjnxrg.supabase.co', 
+    publishableKey: 'sb_publishable_M4lrPHvQ_us5-JSYdr-aOg_73mVYwZZ',
   );
 
   runApp(const MyApp());
